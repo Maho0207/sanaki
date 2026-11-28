@@ -48,6 +48,7 @@ export async function loadAll() {
   ]);
   D.sim = await getJSON('data/sim.json', {});
   D.oneman = await getJSON('data/oneman.json', { areas: [] });
+  D.stNo = await getJSON('data/station_numbers.json', {});
   try { D.rotationText = await getText('data/rotations.txt'); } catch { D.rotationText = ''; }
   D.seatmaps = seatmaps; D.yomi = yomi;
   D.fareTable = parseCsv(fareCsv); D.ltdTable = parseCsv(ltdCsv);
@@ -670,7 +671,7 @@ export function destsOf(d) {
 
 // ---------------------------------------------------------------- routing (CSA)
 let CONN = null;
-function connections() {
+export function connections() {
   if (CONN) return CONN;
   const c = [];
   for (let ti = 0; ti < D.trains.length; ti++) {
@@ -697,8 +698,8 @@ function blockedFn(date) {
   };
 }
 
-function csaForward(from, to, t0, date, blocked) {
-  const C = connections(); const T = CONFIG.transferMinutes;
+export function csaForward(from, to, t0, date, blocked) {
+  const C = connections(); const T = CONFIG.transferMinutes ?? 3;
   const E = new Float64Array(D.stations.length).fill(Infinity);
   const tripIn = new Int32Array(D.trains.length).fill(-1);
   const J = new Array(D.stations.length);
@@ -722,8 +723,8 @@ function csaForward(from, to, t0, date, blocked) {
   while (s !== from && guard++ < 50) { const [ki, ko] = J[s]; legs.unshift(legFrom(C[ki], C[ko])); s = C[ki].u; }
   return mergeLegs(legs);
 }
-function csaBackward(from, to, tEnd, date, blocked) {
-  const C = connections(); const T = CONFIG.transferMinutes;
+export function csaBackward(from, to, tEnd, date, blocked) {
+  const C = connections(); const T = CONFIG.transferMinutes ?? 3;
   const Lt = new Float64Array(D.stations.length).fill(-Infinity);
   const tripOut = new Int32Array(D.trains.length).fill(-1);
   const J = new Array(D.stations.length);
@@ -755,7 +756,17 @@ function legFrom(cin, cout) {
   const tr = D.trains[cin.ti];
   return { tr, i: cin.i, j: cout.i + 1, from: cin.u, to: cout.v, d: cin.d, a: cout.a };
 }
+// 併結・番号が変わる直通: 次の列車が前の列車の乗車駅を同じ時刻に(つながって)出ているなら、乗り換えではなく1本の列車にまとめる
 function mergeLegs(legs) {
+  for (let k = legs.length - 1; k > 0; k--) {
+    const A = legs[k - 1], B = legs[k];
+    const bs = B.tr.stops;
+    const rel = A.tr.partners.includes(B.tr.n) || B.tr.partners.includes(A.tr.n) || A.tr.nx === B.tr.n || B.tr.pv === A.tr.n || A.tr.pv === B.tr.n;
+    if (!rel) continue;
+    const m = bs.findIndex((s, q) => q < B.i && s.sid === A.from && !s.op && Math.abs(s.d - A.d) <= 1);
+    if (m < 0) continue;
+    legs.splice(k - 1, 2, { tr: B.tr, i: m, j: B.j, from: A.from, to: B.to, d: bs[m].d, a: B.a });
+  }
   return { legs, dep: legs[0].d, arr: legs[legs.length - 1].a, transfers: legs.length - 1 };
 }
 

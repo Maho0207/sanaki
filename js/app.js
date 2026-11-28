@@ -4,7 +4,7 @@ import {
   D, loadAll, now, fmt, stName, lineOf, lineStatus, activeTrains, incidentsKnown, incidentSection, incidentCause,
   trainOps, trainNowState, isCancelled, seatFormation, trackReady, OP_TYPE_NAME, weekday, lineTerminal, typeClass,
 } from './core.js';
-import { esc, $, $$, lineBadge, typeBadge, trainLink, dest, orig, networkMap, ensureStationDatalist, stationInput, minutesLabel } from './ui.js';
+import { esc, $, $$, lineBadge, typeBadge, trainLink, dest, orig, networkMap, ensureStationDatalist, stationInput, minutesLabel, stNo } from './ui.js';
 import { pageTimetable } from './timetable.js';
 import { pageRoute } from './route.js';
 import { pageReserve } from './reserve.js';
@@ -154,7 +154,7 @@ function pageLive(el, lineId) {
     h += `<div class="live-rail" style="--lc:${l.color};height:${(stations.length - 1) * ROW}px"></div>`;
     stations.forEach((sid, i) => {
       const lines = D.stationLines[sid].filter((x) => x !== L);
-      h += `<div class="live-st" style="top:${i * ROW}px"><span class="dot" style="--lc:${l.color}"></span><a href="#/timetable/${encodeURIComponent(stName(sid))}">${esc(stName(sid))}</a>${lines.map((x) => lineBadge(x)).join('')}</div>`;
+      h += `<div class="live-st" style="top:${i * ROW}px"><span class="dot" style="--lc:${l.color}"></span><a href="#/timetable/${encodeURIComponent(stName(sid))}">${esc(stName(sid))}<span class="lsno">${(D.stNo[stName(sid)] || []).filter((n) => Math.floor(n / 100) === L).join('')}</span></a>${lines.map((x) => lineBadge(x)).join('')}</div>`;
     });
     // 同じ位置の列車をずらす
     const lanes = { 1: [], 0: [] };
@@ -213,7 +213,7 @@ function pageTrain(el, n) {
       return `<li class="${passed ? 'passed' : ''}${here ? ' here' : ''}${s.op ? ' opstop' : ''}${s.b ? ' coupled' : ''}">
         <span class="tt">${i > 0 && s.a !== s.d ? `<small>${fmt(s.a)}着</small>` : ''}${last ? fmt(s.a) + '着' : fmt(s.d) + (i === 0 ? '発' : '')}${ex}</span>
         <span class="sd" style="--lc:${lineOf(s.L).color}"></span>
-        <span><a href="#/timetable/${encodeURIComponent(stName(s.sid))}">${esc(stName(s.sid))}</a>${s.op ? ' <small class="muted">運転停車</small>' : ''}${s.th ? ' <small class="muted">(直通)</small>' : s.b ? ' <small class="muted">(併結)</small>' : ''}${here ? '<span class="nowtag">停車中</span>' : ''}</span>
+        <span><a href="#/timetable/${encodeURIComponent(stName(s.sid))}">${esc(stName(s.sid))}</a>${stNo(stName(s.sid), { sm: true })}${s.op ? ' <small class="muted">運転停車</small>' : ''}${s.th ? ' <small class="muted">(直通)</small>' : s.b ? ' <small class="muted">(併結)</small>' : ''}${here ? '<span class="nowtag">停車中</span>' : ''}</span>
       </li>${between ? '<li class="runningtag"><span>走行中 ▼</span></li>' : ''}`;
     }).join('');
     el.innerHTML = `

@@ -32,7 +32,10 @@ def fare(km):
 # 地区の設定(シート名 → 路線と区間)
 AREAS = [
     {'sheet': '桜川東越地区', 'id': 'sakura', 'name': '桜川・東越地区', 'lines': [3, 4],
-     'sections': ['3号線 増森〜桜川口〜雲平', '4号線 桜川口〜菜川']},
+     'sections': ['3号線 増森〜桜川口〜雲平', '4号線 桜川口〜菜川'],
+     # PDF の三角表は方面ごとに分ける(駅名の並び = 経路順)
+     'parts': [{'label': '増森〜桜川口〜桜湖〜菜川', 'route': [(3, '増森', '桜川口'), (4, '桜川口', '菜川')]},
+               {'label': '増森〜桜川口〜東越藤川〜雲平', 'route': [(3, '増森', '雲平')]}]},
     # 天連湖〜夜越温泉は機関車けん引の客車列車で必ず車掌が乗務するため対象外
     {'sheet': '8号線', 'id': 'amazura', 'name': '8号線 天連峡谷線', 'lines': [8], 'sections': ['8号線 天連町〜天連湖(天連湖〜夜越温泉は客車列車・車掌乗務のため対象外)']},
 ]
@@ -77,8 +80,22 @@ for A in AREAS:
     names = [s['name'] for s in stations]
     kmm = [[round(dijkstra(g, a)[b], 1) for b in names] for a in names]
     fares = [[0 if i == j else fare(kmm[i][j]) for j in range(len(names))] for i in range(len(names))]
+    # PDF 用の分割(指定が無ければ地区全体で1枚)
+    parts = []
+    for k, pt in enumerate(A.get('parts') or [{'label': A['sections'][0].split(' ', 1)[-1].split('(')[0], 'route': None}]):
+        if pt['route']:
+            seq = []
+            for L, x, y in pt['route']:
+                sts = LS[L]; i, j = sts.index(x), sts.index(y)
+                for nm in (sts[i:j + 1] if i <= j else sts[j:i + 1][::-1]):
+                    if nm not in seq: seq.append(nm)
+            idx = [names.index(nm) for nm in seq]
+        else:
+            idx = list(range(len(names)))
+        parts.append({'label': pt['label'], 'idx': idx,
+                      'file': f"運賃表_{A['name'].split()[0]}" + (f"_{pt['label']}" if A.get('parts') else '') + '.pdf'})
     out['areas'].append({'id': A['id'], 'name': A['name'], 'lines': A['lines'], 'sections': A['sections'],
-                         'stations': stations, 'km': kmm, 'fares': fares, 'missing': missing})
+                         'stations': stations, 'km': kmm, 'fares': fares, 'missing': missing, 'parts': parts})
     print(A['name'], len(stations), '駅')
 with open(os.path.join(ROOT, 'data', 'oneman.json'), 'w', encoding='utf-8') as f:
     json.dump(out, f, ensure_ascii=False, separators=(',', ':'))

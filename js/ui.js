@@ -19,14 +19,71 @@ export function trainLink(tr, label) {
 export const dest = (tr) => stName(tr.stops[tr.stops.length - 1].sid);
 export const orig = (tr) => stName(tr.stops[0].sid);
 
-export function stationInput(id, value = '', placeholder = '駅名') {
-  return `<input id="${id}" class="inp" list="stlist" value="${esc(value)}" placeholder="${placeholder}" autocomplete="off">`;
+// 駅番号(乗り入れ路線ぶん)。例: 早菜中央 → 116・215・701
+export function stNoList(name) { return (D.stNo && D.stNo[name]) || []; }
+export function stNo(name, opt = {}) {
+  const ns = stNoList(name);
+  return ns.map((n) => { const l = D.lineById[Math.floor(n / 100)]; return `<span class="sno${opt.sm ? ' sm' : ''}" style="--lc:${l ? l.color : '#666'}">${n}</span>`; }).join('');
 }
+export const stLabel = (name) => `${esc(name)}${stNo(name, { sm: true })}`;
+
+// 駅名入力(読み・駅名・駅番号から候補を出す)
+export function stationInput(id, value = '', placeholder = '駅名') {
+  return `<span class="stwrap"><input id="${id}" class="inp stin" value="${esc(value)}" placeholder="${placeholder}(読みでも可)" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list"><div class="stsug" role="listbox" hidden></div></span>`;
+}
+const toHira = (s) => String(s || '').replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
+const norm = (s) => toHira(String(s || '').trim().replace(/駅$/, '').replace(/\s+/g, '').toLowerCase());
+let IDX = null;
+function stIndex() {
+  if (IDX) return IDX;
+  IDX = D.stations.map((name) => ({ name, n: norm(name), y: norm(D.yomi[name] || ''), nos: stNoList(name).map(String) }));
+  return IDX;
+}
+export function suggestStations(q, max = 10) {
+  const k = norm(q); if (!k) return [];
+  const out = [];
+  for (const e of stIndex()) {
+    let sc = -1;
+    if (e.n === k || e.y === k) sc = 0;
+    else if (e.nos.includes(k)) sc = 0;
+    else if (e.n.startsWith(k)) sc = 1;
+    else if (e.y.startsWith(k)) sc = 2;
+    else if (e.n.includes(k)) sc = 3;
+    else if (e.y.includes(k)) sc = 4;
+    else if (/^\d+$/.test(k) && e.nos.some((x) => x.startsWith(k))) sc = 5;
+    if (sc >= 0) out.push([sc, e.y.length, e]);
+  }
+  out.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  return out.slice(0, max).map((x) => x[2].name);
+}
+let SUG_READY = false;
 export function ensureStationDatalist() {
-  if (document.getElementById('stlist')) return;
-  const dl = document.createElement('datalist'); dl.id = 'stlist';
-  dl.innerHTML = [...D.stations].sort((a, b) => a.localeCompare(b, 'ja')).map((s) => `<option value="${esc(s)}">`).join('');
-  document.body.appendChild(dl);
+  if (SUG_READY) return; SUG_READY = true;
+  const boxOf = (inp) => inp.parentElement.querySelector('.stsug');
+  const close = (inp) => { const b = boxOf(inp); if (b) { b.hidden = true; b.innerHTML = ''; } inp.setAttribute('aria-expanded', 'false'); };
+  const pick = (inp, name) => { inp.value = name; close(inp); inp.dispatchEvent(new Event('change', { bubbles: true })); };
+  const show = (inp) => {
+    const b = boxOf(inp); const list = suggestStations(inp.value);
+    if (!list.length || (list.length === 1 && list[0] === inp.value.trim())) { close(inp); return; }
+    b.innerHTML = list.map((n, i) => `<div class="stopt${i === 0 ? ' act' : ''}" role="option" data-name="${esc(n)}"><b>${esc(n)}</b><small>${esc(D.yomi[n] || '')}</small><span>${stNo(n, { sm: true })}</span></div>`).join('');
+    b.hidden = false; inp.setAttribute('aria-expanded', 'true');
+  };
+  document.addEventListener('input', (e) => { if (e.target.classList?.contains('stin')) show(e.target); });
+  document.addEventListener('keydown', (e) => {
+    const inp = e.target; if (!inp.classList?.contains('stin')) return;
+    const b = boxOf(inp); if (!b || b.hidden) return;
+    const opts = [...b.querySelectorAll('.stopt')]; let i = opts.findIndex((o) => o.classList.contains('act'));
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault(); opts[i]?.classList.remove('act');
+      i = (i + (e.key === 'ArrowDown' ? 1 : -1) + opts.length) % opts.length; opts[i].classList.add('act'); opts[i].scrollIntoView({ block: 'nearest' });
+    } else if (e.key === 'Enter' && i >= 0) { e.preventDefault(); pick(inp, opts[i].dataset.name); }
+    else if (e.key === 'Escape') close(inp);
+  });
+  document.addEventListener('mousedown', (e) => {
+    const o = e.target.closest?.('.stopt'); if (!o) return;
+    e.preventDefault(); pick(o.closest('.stwrap').querySelector('.stin'), o.dataset.name);
+  });
+  document.addEventListener('focusout', (e) => { if (e.target.classList?.contains('stin')) setTimeout(() => close(e.target), 120); });
 }
 
 export function toast(msg, kind = '') {

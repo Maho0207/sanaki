@@ -1,7 +1,7 @@
 // 乗換案内
 import { CONFIG } from './config.js';
 import { D, now, fmt, stName, findStation, searchRoutes, parseHM, addDays, weekday, incidentsKnown, incidentSection, routeFare, ltdFeeFor } from './core.js';
-import { esc, $, lineBadge, typeBadge, dest, ensureStationDatalist, stationInput, minutesLabel } from './ui.js';
+import { esc, $, lineBadge, typeBadge, dest, ensureStationDatalist, stationInput, minutesLabel, stNo } from './ui.js';
 
 export function pageRoute(el, query) {
   const q = new URLSearchParams(query || '');
@@ -72,13 +72,13 @@ function routeCard(r, k, date, isFast, isFew) {
       const wait = l.d - r.legs[i - 1].a;
       html += `<li class="xfer">乗換 ${wait}分待ち</li>`;
     }
-    html += `<li class="stn"><span class="tt">${fmt(l.d)}</span><a href="#/timetable/${encodeURIComponent(stName(l.from))}">${esc(stName(l.from))}</a></li>
+    html += `<li class="stn"><span class="tt">${i > 0 ? `<small>${fmt(r.legs[i - 1].a)}着</small>` : ''}${fmt(l.d)}${i > 0 ? '<small>発</small>' : ''}</span><a href="#/timetable/${encodeURIComponent(stName(l.from))}">${esc(stName(l.from))}</a>${stNo(stName(l.from), { sm: true })}</li>
       <li class="ride" style="--lc:${D.lineById[st[l.i + 1].L].color}">
         <div>${lineBadge(st[l.i + 1].L)} ${typeBadge(tr.k, tr.fast)} <a href="#/train/${encodeURIComponent(tr.n)}">${esc(tr.n)} ${esc(dest(tr))}行</a></div>
         <details><summary>${minutesLabel(l.a - l.d)}・${f.kms[i].toFixed(1)}km・途中${mid.length}駅に停車${tr.kind === '特急' ? `・特急料金 ${ltdFeeFor(f.kms[i]).toLocaleString()}円` : ''}</summary><p class="small muted">${mid.map((s) => `${esc(stName(s.sid))} ${fmt(s.d)}`).join(' / ') || '途中停車なし'}</p></details>
         ${tr.kind === '特急' ? `<a class="btn small" href="#/reserve?train=${encodeURIComponent(tr.n)}&from=${encodeURIComponent(stName(l.from))}&to=${encodeURIComponent(stName(l.to))}&date=${date}">この特急を予約</a>` : ''}
       </li>`;
-    if (i === r.legs.length - 1) html += `<li class="stn"><span class="tt">${fmt(l.a)}</span><a href="#/timetable/${encodeURIComponent(stName(l.to))}">${esc(stName(l.to))}</a></li>`;
+    if (i === r.legs.length - 1) html += `<li class="stn"><span class="tt">${fmt(l.a)}</span><a href="#/timetable/${encodeURIComponent(stName(l.to))}">${esc(stName(l.to))}</a>${stNo(stName(l.to), { sm: true })}</li>`;
   });
   return html + `</ol></article>`;
 }

@@ -1,7 +1,7 @@
 // 業務用: 整理券対照表・運賃表示器・ワンマン列車
 import { CONFIG } from './config.js';
 import { D, now, fmt, stName, weekday, isCancelled, trainOps } from './core.js';
-import { esc, $, $$, typeBadge, dest, orig, toast } from './ui.js';
+import { esc, $, $$, typeBadge, dest, orig, toast, stNo } from './ui.js';
 import { onemanAreas, isOneman, staffLabel, download, csvOf } from './fares.js';
 
 // 「7:00~22:00のみ」「平日9:00~17:00」「土日初電~14:00」→ 今いるか
@@ -50,7 +50,7 @@ export function pageStaff(el, sub) {
   if (v === 'ticket') {
     box.innerHTML = `<div class="card"><p class="small muted">対象区間: ${esc(area.sections.join(' / '))}。駅員の在中状況は ${t.date}(${weekday(t.date)}) ${fmt(t.min)} 現在。</p>
       <table class="tbl"><thead><tr><th>整理券</th><th>乗車駅</th><th>読み</th><th>路線</th><th>キロ程</th><th>駅員</th><th>いま</th></tr></thead><tbody>
-      ${area.stations.map((s) => { const n = staffNow(s, t.date, t.min); return `<tr><td class="tnum"><b class="ticketno">${s.no}</b></td><td>${esc(s.name)}</td><td class="small muted">${esc(s.yomi)}</td><td>${s.line}号線</td><td class="tnum">${s.km.toFixed(1)}</td><td>${staffLabel(s)}</td><td class="small">${n.on === true ? `<span class="ok-text">● ${esc(n.text)}</span>` : n.on === false ? `<span class="muted">○ ${esc(n.text)}</span>` : esc(n.text)}</td></tr>`; }).join('')}
+      ${area.stations.map((s) => { const n = staffNow(s, t.date, t.min); return `<tr><td class="tnum"><b class="ticketno">${s.no}</b></td><td>${esc(s.name)}${stNo(s.name, { sm: true })}</td><td class="small muted">${esc(s.yomi)}</td><td>${s.line}号線</td><td class="tnum">${s.km.toFixed(1)}</td><td>${staffLabel(s)}</td><td class="small">${n.on === true ? `<span class="ok-text">● ${esc(n.text)}</span>` : n.on === false ? `<span class="muted">○ ${esc(n.text)}</span>` : esc(n.text)}</td></tr>`; }).join('')}
       </tbody></table></div>`;
   } else if (v === 'board') {
     box.innerHTML = `<div class="card"><div class="row"><label>降車駅(到着する駅): <select class="inp" id="bd" style="max-width:220px">${area.stations.map((s, i) => `<option value="${i}">${s.no} ${esc(s.name)}</option>`).join('')}</select></label>

@@ -26,7 +26,7 @@ dump('lines.json', [{'id': l['id'], 'name': l['name'], 'sub': l['sub'], 'n': len
 # ------------------------------------------------------------ キロ程・読み
 if args.km:
     wb = openpyxl.load_workbook(args.km, data_only=True, read_only=True)
-    dist, yomi, passing = {}, {}, {}
+    dist, yomi, passing, numbers = {}, {}, {}, {}
     for l in net['lines']:
         ws = next(w for w in wb.worksheets if w.title.startswith(f"{l['id']}号線"))
         rows = [r for r in ws.iter_rows(min_row=2, max_col=10, values_only=True)
@@ -39,7 +39,8 @@ if args.km:
         passing[str(l['id'])] = [i for i, r in enumerate(rows) if r[9] and '★' in str(r[9])]
         for r in rows:
             if r[2]: yomi[r[1]] = r[2]
-    dump('distances.json', dist); dump('stations.json', yomi)
+            numbers.setdefault(r[1], []).append(int(r[0]))
+    dump('distances.json', dist); dump('stations.json', yomi); dump('station_numbers.json', numbers)
     # 線路(単線・複線・複々線)と待避・行き違いのできる駅(★)
     track = {}
     sh = next((w for w in wb.worksheets if w.title == 'Sheet1'), None)

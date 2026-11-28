@@ -1,6 +1,6 @@
 // 駅時刻表
 import { D, yomiOf, destsOf, now, fmt, stName, findStation, departures, isCancelled, expectedAt, incidentsKnown, lineOf, typeClass, trainOps } from './core.js';
-import { esc, $, $$, lineBadge, typeBadge, dest, ensureStationDatalist, stationInput } from './ui.js';
+import { esc, $, $$, lineBadge, typeBadge, dest, ensureStationDatalist, stationInput, stNo } from './ui.js';
 import { setTicker } from './app.js';
 import { isOneman } from './fares.js';
 
@@ -29,7 +29,7 @@ export function pageTimetable(el, station, query) {
   el.innerHTML = `
   <div class="wrap">
     <p class="crumb"><a href="#/timetable">時刻表</a> › ${esc(stName(sid))}</p>
-    <div class="st-h"><h1><ruby>${esc(stName(sid))}<rt>${esc(yomiOf(stName(sid)))}</rt></ruby><small>駅</small></h1><div>${lines.map((x) => lineBadge(x, true)).join('')}</div></div>
+    <div class="st-h"><h1><ruby>${esc(stName(sid))}<rt>${esc(yomiOf(stName(sid)))}</rt></ruby><small>駅</small></h1><div class="stnos">${stNo(stName(sid))}</div><div>${lines.map((x) => lineBadge(x, true)).join('')}</div></div>
     <div class="grid2 tt-grid">
       <section class="card">
         <div class="card-h"><h2>まもなく発車</h2><span class="muted small" id="nextnow"></span></div>
@@ -98,7 +98,7 @@ function indexPage(el, bad) {
     </div>
     <section class="card">
       <h3>路線から探す</h3>
-      ${D.lines.map((l) => `<details class="stidx"><summary>${lineBadge(l.id, true)}<small class="muted">${l.stations.length}駅</small></summary><div class="stchips">${l.stations.map((s) => `<a href="#/timetable/${encodeURIComponent(stName(s))}">${esc(stName(s))}</a>`).join('')}</div></details>`).join('')}
+      ${D.lines.map((l) => `<details class="stidx"><summary>${lineBadge(l.id, true)}<small class="muted">${l.stations.length}駅</small></summary><div class="stchips">${l.stations.map((s) => `<a href="#/timetable/${encodeURIComponent(stName(s))}">${esc(stName(s))}${stNo(stName(s), { sm: true })}</a>`).join('')}</div></details>`).join('')}
     </section>
   </div>`;
   ensureStationDatalist();

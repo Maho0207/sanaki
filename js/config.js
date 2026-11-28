@@ -20,6 +20,15 @@ export const CONFIG = {
     '1000型': [1, 3, 8], '1500型': [1, 3, 8], // Mountain Express: 山岳線・東越線・天連峡谷線
     '6000型': [],                    // Premium Express: 指定なし
   },
+  // 乗り換えに必要な最低時間(分)
+  transferMinutes: 3,
+
+  // 一般車4両の運用が足りないとき、余った2両編成を2本つないで充当する
+  allowDoubleTwoCar: true,
+
+  // 業務用ページのパスコード(空欄なら誰でも表示)。静的サイトなので簡易的な目隠しです
+  staffPasscode: '',
+
   maxSeatsPerReservation: 6,
   reserveDaysAhead: 14,          // 何日先まで予約できるか
   // 運賃・特急料金は data/fare.csv(キロ数,新運賃,…)と data/limited_express_fee.csv(~まで,料金)で設定します。
